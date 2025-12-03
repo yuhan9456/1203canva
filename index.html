@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-TW">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English Word Memory Game</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+    }
+    
+    * {
+      box-sizing: border-box;
+    }
+    
+    html {
+      height: 100%;
+      width: 100%;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div id="app"></div>
+  <script>
+    const defaultConfig = {
+      background_color: "#4A90E2",
+      card_back_color: "#FF6B9D",
+      card_front_color: "#FFFFFF",
+      text_color: "#2C3E50",
+      success_color: "#27AE60",
+      game_title: "🎮 English Word Memory Game",
+      success_message: "🎉 恭喜！你找到了所有配對！",
+      font_family: "Arial",
+      font_size: 16
+    };
+
+    const words = [
+      { word: "happy", emoji: "😊" },
+      { word: "sad", emoji: "😢" },
+      { word: "tired", emoji: "😴" },
+      { word: "big", emoji: "🐘" },
+      { word: "short", emoji: "🧒" },
+      { word: "tall", emoji: "🦒" },
+      { word: "thin", emoji: "🥖" }
+    ];
+
+    let cards = [];
+    let flippedCards = [];
+    let matchedPairs = 0;
+    let canFlip = true;
+
+    function initGame() {
+      cards = [];
+      words.forEach((item, index) => {
+        cards.push({ id: index * 2, type: 'word', content: item.word, matched: false });
+        cards.push({ id: index * 2 + 1, type: 'emoji', content: item.emoji, word: item.word, matched: false });
+      });
+      
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+      
+      flippedCards = [];
+      matchedPairs = 0;
+      canFlip = true;
+    }
+
+    function flipCard(index) {
+      if (!canFlip || cards[index].flipped || cards[index].matched) return;
+      
+      cards[index].flipped = true;
+      flippedCards.push(index);
+      
+      updateUI();
+      
+      if (flippedCards.length === 2) {
+        canFlip = false;
+        setTimeout(checkMatch, 800);
+      }
+    }
+
+    function checkMatch() {
+      const [first, second] = flippedCards;
+      const card1 = cards[first];
+      const card2 = cards[second];
+      
+      const isMatch = (card1.type === 'word' && card2.type === 'emoji' && card1.content === card2.word) ||
+                      (card2.type === 'word' && card1.type === 'emoji' && card2.content === card1.word);
+      
+      if (isMatch) {
+        cards[first].matched = true;
+        cards[second].matched = true;
+        matchedPairs++;
+      } else {
+        cards[first].flipped = false;
+        cards[second].flipped = false;
+      }
+      
+      flippedCards = [];
+      canFlip = true;
+      updateUI();
+      
+      if (matchedPairs === words.length) {
+        setTimeout(() => {
+          document.getElementById('success-message').style.display = 'block';
+        }, 300);
+      }
+    }
+
+    function resetGame() {
+      document.getElementById('success-message').style.display = 'none';
+      initGame();
+      updateUI();
+    }
+
+    function updateUI() {
+      const config = window.elementSdk?.config || defaultConfig;
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'Arial, sans-serif';
+      
+      const app = document.getElementById('app');
+      app.style.background = config.background_color || defaultConfig.background_color;
+      app.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      app.style.minHeight = '100%';
+      app.style.width = '100%';
+      app.style.padding = '20px';
+      
+      const title = document.getElementById('game-title');
+      if (title) {
+        title.textContent = config.game_title || defaultConfig.game_title;
+        title.style.color = config.text_color || defaultConfig.text_color;
+        title.style.fontSize = `${baseSize * 2}px`;
+      }
+      
+      const resetBtn = document.getElementById('reset-btn');
+      if (resetBtn) {
+        resetBtn.style.background = config.success_color || defaultConfig.success_color;
+        resetBtn.style.color = config.card_front_color || defaultConfig.card_front_color;
+        resetBtn.style.fontSize = `${baseSize}px`;
+      }
+      
+      const successMsg = document.getElementById('success-message');
+      if (successMsg) {
+        successMsg.querySelector('p').textContent = config.success_message || defaultConfig.success_message;
+        successMsg.style.background = config.card_front_color || defaultConfig.card_front_color;
+        successMsg.style.color = config.text_color || defaultConfig.text_color;
+        successMsg.querySelector('p').style.fontSize = `${baseSize * 1.5}px`;
+        successMsg.querySelector('button').style.background = config.success_color || defaultConfig.success_color;
+        successMsg.querySelector('button').style.color = config.card_front_color || defaultConfig.card_front_color;
+        successMsg.querySelector('button').style.fontSize = `${baseSize}px`;
+      }
+      
+      const gameGrid = document.getElementById('game-grid');
+      if (gameGrid) {
+        gameGrid.innerHTML = '';
+        cards.forEach((card, index) => {
+          const cardDiv = document.createElement('div');
+          cardDiv.style.cssText = `
+            position: relative;
+            width: 100%;
+            padding-top: 100%;
+            cursor: pointer;
+            perspective: 1000px;
+          `;
+          
+          const cardInner = document.createElement('div');
+          cardInner.style.cssText = `
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            transform: ${card.flipped || card.matched ? 'rotateY(180deg)' : 'rotateY(0deg)'};
+          `;
+          
+          const cardBack = document.createElement('div');
+          cardBack.style.cssText = `
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            background: ${config.card_back_color || defaultConfig.card_back_color};
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: ${baseSize * 2}px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+          `;
+          cardBack.textContent = '?';
+          
+          const cardFront = document.createElement('div');
+          cardFront.style.cssText = `
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            background: ${config.card_front_color || defaultConfig.card_front_color};
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: ${card.type === 'emoji' ? baseSize * 3 : baseSize * 1.2}px;
+            color: ${config.text_color || defaultConfig.text_color};
+            font-weight: bold;
+            transform: rotateY(180deg);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            padding: 10px;
+            word-wrap: break-word;
+            text-align: center;
+          `;
+          cardFront.textContent = card.content;
+          
+          if (card.matched) {
+            cardFront.style.opacity = '0.6';
+          }
+          
+          cardInner.appendChild(cardBack);
+          cardInner.appendChild(cardFront);
+          cardDiv.appendChild(cardInner);
+          
+          cardDiv.addEventListener('click', () => flipCard(index));
+          
+          gameGrid.appendChild(cardDiv);
+        });
+      }
+    }
+
+    async function onConfigChange(config) {
+      updateUI();
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => {
+              config.background_color = value;
+              window.elementSdk.setConfig({ background_color: value });
+            }
+          },
+          {
+            get: () => config.card_back_color || defaultConfig.card_back_color,
+            set: (value) => {
+              config.card_back_color = value;
+              window.elementSdk.setConfig({ card_back_color: value });
+            }
+          },
+          {
+            get: () => config.card_front_color || defaultConfig.card_front_color,
+            set: (value) => {
+              config.card_front_color = value;
+              window.elementSdk.setConfig({ card_front_color: value });
+            }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => {
+              config.text_color = value;
+              window.elementSdk.setConfig({ text_color: value });
+            }
+          },
+          {
+            get: () => config.success_color || defaultConfig.success_color,
+            set: (value) => {
+              config.success_color = value;
+              window.elementSdk.setConfig({ success_color: value });
+            }
+          }
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (value) => {
+            config.font_family = value;
+            window.elementSdk.setConfig({ font_family: value });
+          }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (value) => {
+            config.font_size = value;
+            window.elementSdk.setConfig({ font_size: value });
+          }
+        }
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ["game_title", config.game_title || defaultConfig.game_title],
+        ["success_message", config.success_message || defaultConfig.success_message]
+      ]);
+    }
+
+    function renderInitialHTML() {
+      const config = window.elementSdk?.config || defaultConfig;
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'Arial, sans-serif';
+      
+      const app = document.getElementById('app');
+      app.innerHTML = `
+        <div style="max-width: 800px; margin: 0 auto;">
+          <h1 id="game-title" style="text-align: center; margin-bottom: 20px; font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 2}px; color: ${config.text_color || defaultConfig.text_color};">
+            ${config.game_title || defaultConfig.game_title}
+          </h1>
+          
+          <div style="text-align: center; margin-bottom: 20px;">
+            <button id="reset-btn" style="padding: 12px 24px; font-size: ${baseSize}px; font-family: ${customFont}, ${baseFontStack}; background: ${config.success_color || defaultConfig.success_color}; color: ${config.card_front_color || defaultConfig.card_front_color}; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.2); transition: transform 0.2s;">
+              🔄 重新開始
+            </button>
+          </div>
+          
+          <div id="game-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px;">
+          </div>
+          
+          <div id="success-message" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: ${config.card_front_color || defaultConfig.card_front_color}; padding: 40px; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); text-align: center; z-index: 1000; max-width: 90%;">
+            <p style="font-size: ${baseSize * 1.5}px; font-family: ${customFont}, ${baseFontStack}; color: ${config.text_color || defaultConfig.text_color}; margin-bottom: 20px; font-weight: bold;">
+              ${config.success_message || defaultConfig.success_message}
+            </p>
+            <button onclick="resetGame()" style="padding: 12px 24px; font-size: ${baseSize}px; font-family: ${customFont}, ${baseFontStack}; background: ${config.success_color || defaultConfig.success_color}; color: ${config.card_front_color || defaultConfig.card_front_color}; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.2);">
+              再玩一次
+            </button>
+          </div>
+        </div>
+      `;
+      
+      app.style.background = config.background_color || defaultConfig.background_color;
+      app.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      app.style.minHeight = '100%';
+      app.style.width = '100%';
+      app.style.padding = '20px';
+      
+      document.getElementById('reset-btn').addEventListener('click', resetGame);
+      document.getElementById('reset-btn').addEventListener('mouseenter', (e) => {
+        e.target.style.transform = 'scale(1.05)';
+      });
+      document.getElementById('reset-btn').addEventListener('mouseleave', (e) => {
+        e.target.style.transform = 'scale(1)';
+      });
+    }
+
+    initGame();
+    
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+    
+    renderInitialHTML();
+    updateUI();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a813b0850068460',t:'MTc2NDc0NTY4My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
